@@ -1,0 +1,48 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch game files
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o index.html "https://aka.doubaocdn.com/s/PVab69GTIq"
+          curl -fsSL --retry 3 -o game-i18n.js "https://aka.doubaocdn.com/s/4un0Sibyai"
+          curl -fsSL --retry 3 -o messages.js "https://aka.doubaocdn.com/s/8QIxgKDhSs"
+          ls -la
+          test -s index.html
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
